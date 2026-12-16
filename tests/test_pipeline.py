@@ -10,7 +10,7 @@ from unittest.mock import patch
 from src.ai_rewriter import AITweetRewriter, compose_fallback_tweet
 from src.config import PipelineConfig
 from src.github_fetcher import clean_readme_markdown, parse_trending_html, score_candidate
-from src.models import PostRecord, RepoCandidate
+from src.models import GeneratedTweet, PostRecord, RepoCandidate
 from src.state_store import PostedStateStore
 from src.tweet_validator import (
     MAX_TWEET_CHARS,
@@ -18,6 +18,7 @@ from src.tweet_validator import (
     enforce_tweet_constraints,
     validate_tweet,
 )
+from src.x_publisher import XPublisher
 
 SAMPLE_TRENDING_HTML = """
 <html><body>
@@ -152,6 +153,58 @@ class PipelineUnitTests(unittest.TestCase):
             reloaded = PostedStateStore(state_path)
             self.assertTrue(reloaded.is_posted("ACME-AI/AGENT-PILOT"))
             self.assertEqual(reloaded.posted_count, 1)
+
+    def test_buffer_publisher_auto_discovers_x_channel_and_posts(self) -> None:
+        config = PipelineConfig(
+            publish_provider="auto",
+            buffer_api_key="buf_test_key",
+            buffer_mode="shareNow",
+        )
+        publisher = XPublisher(config)
+        draft = compose_fallback_tweet(self.repo)
+        final_text, validation, _ = enforce_tweet_constraints(draft, self.repo)
+        tweet = GeneratedTweet(
+            repo=self.repo,
+            text=final_text,
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+            validation=validation,
+        )
+
+        channels_resp = {
+            "account": {
+                "organizations": [
+                    {
+                        "id": "org_1",
+                        "name": "Personal",
+                        "channels": [
+                            {"id": "ch_li", "name": "LinkedIn", "service": "linkedin"},
+                            {"id": "ch_x_123", "name": "@myhandle", "service": "twitter"},
+                        ],
+                    }
+                ]
+            }
+        }
+        create_resp = {
+            "createPost": {
+                "post": {
+                    "id": "post_999",
+                    "text": final_text,
+                    "dueAt": "2026-12-16T14:00:00Z",
+                }
+            }
+        }
+
+        with patch.object(
+            publisher,
+            "_buffer_graphql",
+            side_effect=[channels_resp, create_resp],
+        ) as mock_gql:
+            res = publisher.publish(tweet, dry_run=False)
+
+        self.assertEqual(mock_gql.call_count, 2)
+        self.assertEqual(res.tweet_id, "buffer:post_999")
+        self.assertIn("ch_x_123", res.tweet_url)
 
 
 if __name__ == "__main__":

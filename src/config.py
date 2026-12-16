@@ -47,6 +47,14 @@ class PipelineConfig:
     allow_template_fallback: bool = False
     max_rewrite_attempts: int = 2
 
+    # Publishing backend: auto | buffer | x_api
+    publish_provider: str = "auto"
+
+    # Buffer Free Tier GraphQL API (0-cost X publishing)
+    buffer_api_key: str = ""
+    buffer_channel_id: str = ""
+    buffer_mode: str = "shareNow"  # shareNow | addToQueue | shareNext
+
     # X (Twitter) API v2 OAuth 1.0a credentials
     x_api_key: str = ""
     x_api_secret: str = ""
@@ -93,6 +101,10 @@ class PipelineConfig:
             ),
             allow_template_fallback=_env_bool("ALLOW_TEMPLATE_FALLBACK", False),
             max_rewrite_attempts=max(0, _env_int("MAX_REWRITE_ATTEMPTS", 2)),
+            publish_provider=(os.getenv("PUBLISH_PROVIDER", "auto").strip().lower() or "auto"),
+            buffer_api_key=os.getenv("BUFFER_API_KEY", "").strip(),
+            buffer_channel_id=os.getenv("BUFFER_CHANNEL_ID", "").strip(),
+            buffer_mode=(os.getenv("BUFFER_MODE", "shareNow").strip() or "shareNow"),
             x_api_key=os.getenv("X_API_KEY", "").strip(),
             x_api_secret=os.getenv("X_API_SECRET", "").strip(),
             x_access_token=os.getenv("X_ACCESS_TOKEN", "").strip(),
@@ -110,6 +122,30 @@ class PipelineConfig:
                 self.x_access_token,
                 self.x_access_token_secret,
             ]
+        )
+
+    @property
+    def has_buffer_credentials(self) -> bool:
+        return bool(self.buffer_api_key)
+
+    def resolve_publish_provider(self) -> str:
+        """Select publishing backend: Buffer Free Tier or X API v2."""
+        mode = self.publish_provider
+        if mode in {"buffer", "buffer_api"}:
+            if self.has_buffer_credentials:
+                return "buffer"
+            raise ValueError("PUBLISH_PROVIDER is 'buffer', but BUFFER_API_KEY is missing.")
+        if mode in {"x", "x_api", "twitter"}:
+            if self.has_x_credentials:
+                return "x_api"
+            raise ValueError("PUBLISH_PROVIDER is 'x_api', but X API credentials are missing.")
+        if self.has_buffer_credentials:
+            return "buffer"
+        if self.has_x_credentials:
+            return "x_api"
+        raise ValueError(
+            "No publishing credentials configured. Set BUFFER_API_KEY (recommended free tier) "
+            "or X_API_KEY/X_API_SECRET/X_ACCESS_TOKEN/X_ACCESS_TOKEN_SECRET, or use --dry-run."
         )
 
     def resolve_llm_provider(self, dry_run: bool = False) -> str:

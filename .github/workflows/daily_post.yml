@@ -58,6 +58,10 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL || 'https://api.groq.com/openai/v1' }}
           OPENAI_MODEL: ${{ secrets.OPENAI_MODEL || 'llama-3.3-70b-versatile' }}
+          PUBLISH_PROVIDER: ${{ secrets.PUBLISH_PROVIDER || 'auto' }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
+          BUFFER_MODE: ${{ secrets.BUFFER_MODE || 'shareNow' }}
           X_API_KEY: ${{ secrets.X_API_KEY }}
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}

@@ -17,6 +17,10 @@ SYNCABLE_KEYS = (
     "OPENAI_API_KEY",
     "OPENAI_BASE_URL",
     "OPENAI_MODEL",
+    "PUBLISH_PROVIDER",
+    "BUFFER_API_KEY",
+    "BUFFER_CHANNEL_ID",
+    "BUFFER_MODE",
     "X_API_KEY",
     "X_API_SECRET",
     "X_ACCESS_TOKEN",
@@ -81,13 +85,17 @@ def main() -> int:
     print(f"Synced {len(synced)} secret(s) to GitHub Actions: {', '.join(synced)}")
 
     has_llm = "GEMINI_API_KEY" in secrets or "OPENAI_API_KEY" in secrets
+    has_buffer = "BUFFER_API_KEY" in secrets
     missing_x = [k for k in REQUIRED_X_KEYS if k not in secrets]
     if not has_llm:
         print("[WARN] No LLM key (GEMINI_API_KEY or OPENAI_API_KEY) set yet.")
-    if missing_x:
-        print(f"[WARN] Missing X credentials for live posting: {', '.join(missing_x)}")
-    if has_llm and not missing_x:
-        print("[READY] All required LLM and X secrets are configured for automated live posting.")
+    if not has_buffer and missing_x:
+        print(
+            "[WARN] No publishing credentials set yet. Set BUFFER_API_KEY (free) "
+            f"or all X_* keys ({', '.join(missing_x)})."
+        )
+    if has_llm and (has_buffer or not missing_x):
+        print("[READY] All required LLM and publishing secrets are configured for automated live posting.")
     return 0
 
 
