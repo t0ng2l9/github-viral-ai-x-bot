@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.ai_rewriter import AITweetRewriter, compose_fallback_tweet
+from src.ai_rewriter import AITweetRewriter, _parse_structured_response, compose_fallback_tweet
+from src.card_renderer import render_repo_card
 from src.config import PipelineConfig
 from src.github_fetcher import clean_readme_markdown, parse_trending_html, score_candidate
 from src.models import GeneratedTweet, PostRecord, RepoCandidate
@@ -207,6 +208,26 @@ class PipelineUnitTests(unittest.TestCase):
         self.assertEqual(mock_gql.call_count, 3)
         self.assertEqual(res.tweet_id, "buffer:post_999")
         self.assertIn("ch_x_123", res.tweet_url)
+
+    def test_structured_json_and_card_renderer_produce_png(self) -> None:
+        raw_json = (
+            '{"tweet": "Stop paying for SaaS automation.\\n'
+            'agent-pilot runs multi-step AI coding flows locally.\\n\\n'
+            f'{self.repo.url}\\n#AI #OpenSource #Python", '
+            '"card_badge": "REPLACES: PAID SAAS", '
+            '"card_headline": "Local AI Coding Agent & Workflow CLI", '
+            '"card_bullets": ["Runs 100% locally with zero fees", '
+            '"Replaces Zapier + Cursor loops", "4.2k stars and growing fast"]}'
+        )
+        tweet_text, card = _parse_structured_response(raw_json, self.repo)
+        self.assertIn(self.repo.url, tweet_text)
+        self.assertEqual(card.badge, "REPLACES: PAID SAAS")
+        self.assertEqual(len(card.bullets), 3)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = render_repo_card(self.repo, card, output_dir=Path(tmpdir))
+            self.assertTrue(out_path.exists())
+            self.assertGreater(out_path.stat().st_size, 10_000)
 
 
 if __name__ == "__main__":

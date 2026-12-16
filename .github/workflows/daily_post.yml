@@ -54,7 +54,7 @@ jobs:
           GITHUB_SOURCE: ${{ github.event.inputs.source || 'hybrid' }}
           LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || 'auto' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-4-hydrogen' }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL || 'https://api.groq.com/openai/v1' }}
           OPENAI_MODEL: ${{ secrets.OPENAI_MODEL || 'llama-3.3-70b-versatile' }}

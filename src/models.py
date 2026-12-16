@@ -45,6 +45,16 @@ class TweetValidationResult:
 
 
 @dataclass
+class CardContent:
+    """Structured data rendered onto the 1200x675 dark-mode GitHub info card."""
+
+    badge: str
+    headline: str
+    bullets: List[str] = field(default_factory=list)
+    image_path: str = ""
+
+
+@dataclass
 class GeneratedTweet:
     """Represents a generated and validated tweet ready for publishing."""
 
@@ -55,6 +65,7 @@ class GeneratedTweet:
     validation: TweetValidationResult
     attempts: int = 1
     was_truncated: bool = False
+    card: Optional[CardContent] = None
 
 
 @dataclass

@@ -1,15 +1,16 @@
-"""AI-powered tweet rewriter supporting Gemini Free Tier, OpenAI-compatible APIs, and local fallback."""
+"""AI-powered tweet & info-card rewriter supporting Gemini 4 Free Tier, OpenAI-compatible APIs, and local fallback."""
 
 from __future__ import annotations
 
+import json
 import logging
 import re
-from typing import Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
 from src.config import PipelineConfig
-from src.models import GeneratedTweet, RepoCandidate
+from src.models import CardContent, GeneratedTweet, RepoCandidate
 from src.tweet_validator import (
     MAX_TWEET_CHARS,
     clean_model_output,
@@ -20,21 +21,32 @@ from src.tweet_validator import (
 
 LOGGER = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are a sharp tech curator growing a high-signal English X (Twitter) account focused on viral AI, Python, and open-source developer tools.
+SYSTEM_PROMPT = """You are a sharp, opinionated tech curator growing an English X (Twitter) account focused on viral AI, Python, and open-source developer tools.
 
-Your job is to turn a GitHub repository's metadata and README into ONE high-converting English X post.
+Your output accompanies a sleek dark-mode GitHub info card image (which already displays the repo name, star count, language, and 3 feature bullets).
+Because the image carries the specs, the tweet text MUST be a razor-sharp, human-sounding hook—NOT a dry encyclopedia summary.
 
-Strict rules:
-1. Total length MUST be <= 265 characters (hard ceiling: 280 characters including URL, spaces, emojis, and hashtags).
-2. Write in crisp, natural English aimed at developers, founders, and AI builders.
-3. Structure:
-   - Line 1: A punchy, curiosity-driven hook naming the pain point it solves or the expensive paid tool it replaces (never start with "Check out", "Discover", or "Introducing").
-   - Line 2: Core value proposition or standout feature backed by concrete README details (and optional star count if impressive).
-   - Line 3: Exact GitHub repository URL.
-   - Line 4: 2 to 3 precise hashtags (e.g., #AI #OpenSource #Python).
-4. Never fabricate benchmarks, features, or pricing claims not grounded in the repository description or README.
-5. Output ONLY the final tweet text. No quotes, no markdown fences, no commentary.
-"""
+Return ONLY a valid JSON object with these exact keys:
+{
+  "tweet": "string",
+  "card_badge": "string",
+  "card_headline": "string",
+  "card_bullets": ["string", "string", "string"]
+}
+
+Strict rules for "tweet":
+1. Total length MUST be <= 260 characters (hard ceiling: 280 characters including URL, newlines, and hashtags).
+2. Line 1: A punchy, curiosity-driven hook naming the pain point it solves or the expensive paid tool it replaces (never start with "Check out", "Discover", "Introducing", or "Tired of paying for" cliché).
+3. Line 2: One concrete, high-signal takeaway from the README (e.g. 99% fewer tokens, 1-command local setup, zero telemetry, works with 11 agents).
+4. Line 3: Exact GitHub repository URL.
+5. Line 4: 2 to 3 precise hashtags (e.g. #AI #OpenSource #DevTools).
+
+Strict rules for card fields:
+- "card_badge": Uppercase 2-5 word pill (<= 34 chars), e.g. "REPLACES: OPENAI SKYDIVE" or "SOLVES: CONTEXT BLOAT".
+- "card_headline": Crisp 1-line value proposition (<= 68 chars).
+- "card_bullets": Exactly 3 concrete technical highlights grounded in the README (each <= 54 chars).
+
+Never fabricate benchmarks, pricing, or features not present in the repository description or README."""
 
 PAID_ALTERNATIVE_HINTS = (
     (r"\bnotion\b", "Notion"),
@@ -49,9 +61,24 @@ PAID_ALTERNATIVE_HINTS = (
     (r"\bfigma\b", "Figma"),
     (r"\bdatadog\b", "Datadog"),
     (r"\bvercel\b", "Vercel"),
+    (r"\bskydive\b", "OpenAI Skydive"),
     (r"\bfirecrawl\b", "paid web scrapers"),
     (r"\bn8n\b", "paid workflow SaaS"),
 )
+
+CARD_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "tweet": {"type": "string"},
+        "card_badge": {"type": "string"},
+        "card_headline": {"type": "string"},
+        "card_bullets": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+    },
+    "required": ["tweet", "card_badge", "card_headline", "card_bullets"],
+}
 
 
 def _format_stars(stars: int) -> str:
@@ -76,23 +103,22 @@ def build_generation_prompt(repo: RepoCandidate) -> str:
         f"Topics: {topics_str}\n"
         f"Description: {repo.description or 'N/A'}\n\n"
         f"README Excerpt:\n{readme_text}\n\n"
-        "Identify the core pain point this project solves (and any paid tool it can replace, if evident in the text). "
-        "Write ONE English tweet strictly under 265 characters that includes the exact URL and 2-3 hashtags."
+        "Extract the core pain point solved (and any paid tool replaced, if evident) and return the JSON object."
     )
 
 
 def build_rewrite_prompt(repo: RepoCandidate, previous_draft: str, issues: list[str]) -> str:
-    """Build a corrective prompt when a draft violates length or formatting rules."""
+    """Build a corrective prompt when a tweet draft violates length or formatting rules."""
     issue_summary = "; ".join(issues)
     return (
-        f"Your previous draft violated these constraints: {issue_summary}\n\n"
+        f"Your previous tweet draft violated these constraints: {issue_summary}\n\n"
         f"Previous draft ({len(previous_draft)} chars):\n{previous_draft}\n\n"
-        f"Rewrite the tweet for {repo.full_name} so that:\n"
+        f"Rewrite ONLY the tweet text for {repo.full_name} so that:\n"
         f"- Total raw length is strictly <= 260 characters (hard max {MAX_TWEET_CHARS}).\n"
-        f"- It keeps a strong hook explaining the pain point solved or paid tool replaced.\n"
+        f"- It keeps a sharp hook explaining the pain point solved or paid tool replaced.\n"
         f"- It includes this exact URL: {repo.url}\n"
         "- It ends with 2 to 3 relevant hashtags.\n"
-        "Return ONLY the rewritten tweet text."
+        "Return ONLY the rewritten tweet text (plain text, no JSON)."
     )
 
 
@@ -115,15 +141,54 @@ def _extract_readme_value_line(repo: RepoCandidate) -> str:
     return f"Open-source {repo.language or 'developer'} toolkit trending on GitHub"
 
 
-def compose_fallback_tweet(repo: RepoCandidate) -> str:
-    """Deterministic zero-key composer used in --dry-run preview when no LLM key is set."""
+def _detect_paid_alternative(repo: RepoCandidate) -> str:
     combined = f"{repo.description}\n{repo.readme_excerpt[:1500]}"
-    replaced_tool = ""
     for pattern, label in PAID_ALTERNATIVE_HINTS:
         if re.search(pattern, combined, flags=re.IGNORECASE):
-            replaced_tool = label
+            return label
+    return ""
+
+
+def build_fallback_card(repo: RepoCandidate) -> CardContent:
+    """Build deterministic card metadata when structured JSON is unavailable."""
+    replaced_tool = _detect_paid_alternative(repo)
+    badge = (
+        f"REPLACES: {replaced_tool.upper()}"[:34]
+        if replaced_tool
+        else f"TRENDING {(repo.language or 'OPEN SOURCE').upper()}"[:34]
+    )
+
+    headline = _extract_readme_value_line(repo)
+    if len(headline) > 68:
+        headline = headline[:65].rsplit(" ", 1)[0].rstrip(" ,;:-.") + "..."
+
+    bullets: List[str] = []
+    raw_sentences = re.split(r"(?<=[.!?])\s+|\n+", f"{repo.description}. {repo.readme_excerpt[:900]}")
+    for sent in raw_sentences:
+        clean = " ".join(sent.strip().lstrip("#*- >").split())
+        if len(clean) < 18 or clean.lower().startswith(("http", "pip ", "npm ", "git ")):
+            continue
+        if len(clean) > 54:
+            clean = clean[:51].rsplit(" ", 1)[0].rstrip(" ,;:-.") + "..."
+        if clean not in bullets:
+            bullets.append(clean)
+        if len(bullets) == 3:
             break
 
+    while len(bullets) < 3:
+        if len(bullets) == 0:
+            bullets.append(f"Built with {repo.language or 'modern open-source stack'}")
+        elif len(bullets) == 1:
+            bullets.append(f"{repo.stars:,} GitHub stars and growing fast")
+        else:
+            bullets.append("Free, open-source, and self-hostable")
+
+    return CardContent(badge=badge, headline=headline, bullets=bullets[:3])
+
+
+def compose_fallback_tweet(repo: RepoCandidate) -> str:
+    """Deterministic zero-key composer used in --dry-run preview when no LLM key is set."""
+    replaced_tool = _detect_paid_alternative(repo)
     stars_badge = (
         f"+{_format_stars(repo.stars_today)} stars today"
         if repo.stars_today >= 50
@@ -152,47 +217,116 @@ def compose_fallback_tweet(repo: RepoCandidate) -> str:
     return f"{hook}\n{value_prop}\n\n{repo.url}\n{tags}"
 
 
+def _parse_structured_response(raw_text: str, repo: RepoCandidate) -> Tuple[str, CardContent]:
+    """Parse JSON response from LLM, gracefully falling back to plain-text + fallback card."""
+    text = (raw_text or "").strip()
+    fence = re.match(r"^```(?:json)?\s*\n(.*?)\n```$", text, flags=re.DOTALL | re.IGNORECASE)
+    if fence:
+        text = fence.group(1).strip()
+
+    try:
+        payload: Dict[str, Any] = json.loads(text)
+    except json.JSONDecodeError:
+        brace_match = re.search(r"\{.*\}", text, flags=re.DOTALL)
+        if not brace_match:
+            return raw_text, build_fallback_card(repo)
+        try:
+            payload = json.loads(brace_match.group(0))
+        except json.JSONDecodeError:
+            return raw_text, build_fallback_card(repo)
+
+    if not isinstance(payload, dict) or not payload.get("tweet"):
+        return raw_text, build_fallback_card(repo)
+
+    fallback = build_fallback_card(repo)
+    badge = str(payload.get("card_badge") or fallback.badge).strip().upper()[:34]
+    headline = str(payload.get("card_headline") or fallback.headline).strip()[:72]
+    raw_bullets = payload.get("card_bullets")
+    bullets: List[str] = []
+    if isinstance(raw_bullets, list):
+        for b in raw_bullets:
+            item = " ".join(str(b).split()).strip()
+            if item:
+                bullets.append(item[:58])
+            if len(bullets) == 3:
+                break
+    if not bullets:
+        bullets = fallback.bullets
+
+    return str(payload["tweet"]), CardContent(
+        badge=badge or fallback.badge,
+        headline=headline or fallback.headline,
+        bullets=bullets,
+    )
+
+
 class AITweetRewriter:
-    """Generates and validates X posts from GitHub repositories."""
+    """Generates and validates X posts + card metadata from GitHub repositories."""
 
     def __init__(self, config: PipelineConfig) -> None:
         self.config = config
 
-    def _call_gemini(self, prompt: str) -> Tuple[str, str]:
-        """Call Gemini Free Tier using the current google-genai Interactions API."""
+    def _call_gemini_once(self, prompt: str, model: str, use_json_schema: bool) -> str:
+        """Invoke a single Gemini Interactions API request."""
         from google import genai
 
         client = genai.Client(
             api_key=self.config.gemini_api_key,
             http_options={"timeout": max(60, self.config.request_timeout) * 1000},
         )
-        interaction = client.interactions.create(
-            model=self.config.gemini_model,
-            system_instruction=SYSTEM_PROMPT,
-            input=prompt,
-            store=False,
-        )
+        kwargs: Dict[str, Any] = {
+            "model": model,
+            "system_instruction": SYSTEM_PROMPT,
+            "input": prompt,
+            "store": False,
+        }
+        if use_json_schema:
+            kwargs["response_format"] = {
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": CARD_RESPONSE_SCHEMA,
+            }
+        interaction = client.interactions.create(**kwargs)
         text = (interaction.output_text or "").strip()
         if not text:
             raise RuntimeError("Gemini API returned an empty response.")
-        return text, self.config.gemini_model
+        return text
 
-    def _call_openai_compatible(self, prompt: str) -> Tuple[str, str]:
+    def _call_gemini(self, prompt: str, use_json_schema: bool = False) -> Tuple[str, str]:
+        """Call primary Gemini 4 model with automatic fallback to fast Gemini 3.5 Flash-Lite."""
+        primary = self.config.gemini_model
+        try:
+            return self._call_gemini_once(prompt, primary, use_json_schema), primary
+        except Exception as exc:
+            fallback_model = self.config.gemini_fallback_model
+            if not fallback_model or fallback_model == primary:
+                raise
+            LOGGER.warning(
+                "Primary Gemini model '%s' failed (%s); falling back to '%s'.",
+                primary,
+                exc,
+                fallback_model,
+            )
+            return self._call_gemini_once(prompt, fallback_model, use_json_schema), fallback_model
+
+    def _call_openai_compatible(self, prompt: str, use_json_schema: bool = False) -> Tuple[str, str]:
         """Call any OpenAI-compatible Chat Completions endpoint via HTTP."""
         endpoint = f"{self.config.openai_base_url.rstrip('/')}/chat/completions"
         headers = {
             "Authorization": f"Bearer {self.config.openai_api_key}",
             "Content-Type": "application/json",
         }
-        payload = {
+        payload: Dict[str, Any] = {
             "model": self.config.openai_model,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.7,
-            "max_tokens": 220,
+            "max_tokens": 350,
         }
+        if use_json_schema:
+            payload["response_format"] = {"type": "json_object"}
         resp = requests.post(
             endpoint,
             headers=headers,
@@ -211,7 +345,7 @@ class AITweetRewriter:
         return content, self.config.openai_model
 
     def generate_tweet(self, repo: RepoCandidate, dry_run: bool = False) -> GeneratedTweet:
-        """Generate a validated <=280-character tweet with automatic rewrite and safe truncation."""
+        """Generate a validated <=280-char tweet and structured info-card content."""
         provider = self.config.resolve_llm_provider(dry_run=dry_run)
         if provider == "fallback":
             draft = compose_fallback_tweet(repo)
@@ -224,21 +358,28 @@ class AITweetRewriter:
                 validation=validation,
                 attempts=1,
                 was_truncated=was_truncated,
+                card=build_fallback_card(repo),
             )
 
         call_fn = self._call_gemini if provider == "gemini" else self._call_openai_compatible
+        prompt = build_generation_prompt(repo)
+        attempts = 0
+        raw_draft = ""
+        card: Optional[CardContent] = None
         model_name = (
             self.config.gemini_model if provider == "gemini" else self.config.openai_model
         )
 
-        prompt = build_generation_prompt(repo)
-        attempts = 0
-        raw_draft = ""
-
         max_total_attempts = 1 + self.config.max_rewrite_attempts
         while attempts < max_total_attempts:
             attempts += 1
-            raw_draft, model_name = call_fn(prompt)
+            is_first = attempts == 1
+            response_text, model_name = call_fn(prompt, use_json_schema=is_first)
+            if is_first:
+                raw_draft, card = _parse_structured_response(response_text, repo)
+            else:
+                raw_draft = response_text
+
             cleaned = clean_model_output(raw_draft)
             validation = validate_tweet(cleaned, repo.url)
             if validation.is_valid:
@@ -250,6 +391,7 @@ class AITweetRewriter:
                     validation=validation,
                     attempts=attempts,
                     was_truncated=False,
+                    card=card or build_fallback_card(repo),
                 )
 
             LOGGER.info(
@@ -269,4 +411,5 @@ class AITweetRewriter:
             validation=final_validation,
             attempts=attempts,
             was_truncated=was_truncated,
+            card=card or build_fallback_card(repo),
         )

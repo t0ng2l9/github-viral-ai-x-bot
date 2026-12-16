@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import List
 
 from src.ai_rewriter import AITweetRewriter
+from src.card_renderer import render_repo_card
 from src.config import PipelineConfig
 from src.github_fetcher import GitHubFetcher
 from src.models import GeneratedTweet, PostRecord, RepoCandidate
@@ -86,6 +87,11 @@ def _print_tweet_preview(generated: GeneratedTweet, dry_run: bool) -> None:
         f"{val.x_weighted_length}/280 X weighted chars | "
         f"Hashtags: {', '.join(val.hashtags)} | Valid: {val.is_valid}"
     )
+    if generated.card:
+        print(f"Card Badge  : {generated.card.badge}")
+        print(f"Card Title  : {generated.card.headline}")
+        if generated.card.image_path:
+            print(f"Card Image  : {generated.card.image_path}")
     if generated.provider == "local-fallback":
         print(
             "[TIP] No LLM API key detected in environment; preview used the built-in local composer. "
@@ -176,6 +182,8 @@ def run_pipeline(args: argparse.Namespace) -> int:
 
     for repo in selected_repos:
         generated = rewriter.generate_tweet(repo, dry_run=args.dry_run)
+        if generated.card:
+            render_repo_card(repo, generated.card)
         _print_tweet_preview(generated, dry_run=args.dry_run)
 
         result = publisher.publish(generated, dry_run=args.dry_run)
