@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.ai_rewriter import AITweetRewriter, _parse_structured_response, compose_fallback_tweet
+from reply import _parse_replies_json
 from src.card_renderer import render_repo_card
 from src.config import PipelineConfig
 from src.github_fetcher import clean_readme_markdown, parse_trending_html, score_candidate
@@ -228,6 +229,19 @@ class PipelineUnitTests(unittest.TestCase):
             out_path = render_repo_card(self.repo, card, output_dir=Path(tmpdir))
             self.assertTrue(out_path.exists())
             self.assertGreater(out_path.stat().st_size, 10_000)
+
+    def test_parse_replies_json_enforces_280_limit(self) -> None:
+        raw = (
+            '{"replies": ['
+            '{"style": "Sharp Insight", "text": "Local voice agents fail on latency unless you stream VAD frames before STT finishes."},'
+            '{"style": "Open-Source Angle", "text": "freefall solves this cleanly on macOS with ~1ms local commands."},'
+            '{"style": "Curiosity / Contrarian", "text": "How do you handle accidental barge-in when speaker audio leaks into the mic?"}'
+            "]}"
+        )
+        replies = _parse_replies_json(raw)
+        self.assertEqual(len(replies), 3)
+        for item in replies:
+            self.assertLessEqual(len(item["text"]), MAX_TWEET_CHARS)
 
 
 if __name__ == "__main__":
