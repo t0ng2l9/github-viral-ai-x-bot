@@ -1,5 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "",
-  "posted": []
+  "updated_at": "2026-12-16T11:25:44Z",
+  "posted": [
+    {
+      "repo": "walidboulanouar/freefall",
+      "url": "https://github.com/walidboulanouar/freefall",
+      "posted_at": "2026-12-16T11:25:44Z",
+      "tweet_id": "buffer:6b22753749baafa0cb876e67",
+      "tweet_text": "Stop paying for closed-source desktop AI tools. Freefall is an open-source voice and screen agent for macOS that runs on any model, streams changed frames instantly, and keeps your speech local.\n\nhttps://github.com/walidboulanouar/freefall\n\n#AI #OpenSource #DevTools",
+      "stars_at_post": 12820,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    }
+  ]
 }
