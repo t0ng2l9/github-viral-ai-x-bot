@@ -174,24 +174,15 @@ class AITweetRewriter:
             raise RuntimeError("Gemini API returned an empty response.")
         return text, self.config.gemini_model
 
-    def _call_chat_completions(
-        self,
-        prompt: str,
-        base_url: str,
-        api_key: str,
-        model: str,
-        extra_headers: dict[str, str] | None = None,
-    ) -> Tuple[str, str]:
+    def _call_openai_compatible(self, prompt: str) -> Tuple[str, str]:
         """Call any OpenAI-compatible Chat Completions endpoint via HTTP."""
-        endpoint = f"{base_url.rstrip('/')}/chat/completions"
+        endpoint = f"{self.config.openai_base_url.rstrip('/')}/chat/completions"
         headers = {
-            "Authorization": f"Bearer {api_key}",
+            "Authorization": f"Bearer {self.config.openai_api_key}",
             "Content-Type": "application/json",
         }
-        if extra_headers:
-            headers.update(extra_headers)
         payload = {
-            "model": model,
+            "model": self.config.openai_model,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
@@ -214,29 +205,7 @@ class AITweetRewriter:
         content = (message.get("content") or "").strip()
         if not content:
             raise RuntimeError("Chat completions endpoint returned empty message content.")
-        return content, model
-
-    def _call_openai_compatible(self, prompt: str) -> Tuple[str, str]:
-        """Call configured OpenAI-compatible provider."""
-        return self._call_chat_completions(
-            prompt=prompt,
-            base_url=self.config.openai_base_url,
-            api_key=self.config.openai_api_key,
-            model=self.config.openai_model,
-        )
-
-    def _call_github_models(self, prompt: str) -> Tuple[str, str]:
-        """Call free GitHub Models inference API using GITHUB_TOKEN (models: read)."""
-        return self._call_chat_completions(
-            prompt=prompt,
-            base_url=self.config.github_models_base_url,
-            api_key=self.config.github_token,
-            model=self.config.github_models_model,
-            extra_headers={
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-        )
+        return content, self.config.openai_model
 
     def generate_tweet(self, repo: RepoCandidate, dry_run: bool = False) -> GeneratedTweet:
         """Generate a validated <=280-character tweet with automatic rewrite and safe truncation."""
@@ -254,15 +223,10 @@ class AITweetRewriter:
                 was_truncated=was_truncated,
             )
 
-        if provider == "gemini":
-            call_fn = self._call_gemini
-            model_name = self.config.gemini_model
-        elif provider == "github_models":
-            call_fn = self._call_github_models
-            model_name = self.config.github_models_model
-        else:
-            call_fn = self._call_openai_compatible
-            model_name = self.config.openai_model
+        call_fn = self._call_gemini if provider == "gemini" else self._call_openai_compatible
+        model_name = (
+            self.config.gemini_model if provider == "gemini" else self.config.openai_model
+        )
 
         prompt = build_generation_prompt(repo)
         attempts = 0

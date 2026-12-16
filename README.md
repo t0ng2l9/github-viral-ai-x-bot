@@ -7,7 +7,7 @@ A zero-cost, fully automated content pipeline that discovers breakout AI, Python
 | Layer | Service / Library | Cost |
 | :--- | :--- | :--- |
 | Discovery | GitHub Trending HTML (`BeautifulSoup4`) + GitHub Search API (last 7 days) | Free |
-| AI Rewriting | Google Gemini Free Tier (`google-genai`, `gemini-4-hydrogen`), any OpenAI-compatible free API, or built-in GitHub Models (`models: read` via `GITHUB_TOKEN`, zero external keys required) | Free |
+| AI Rewriting | Google Gemini Free Tier (`google-genai`, `gemini-4-hydrogen`) or any OpenAI-compatible free API (Groq, OpenRouter `:free`, DeepSeek, Ollama) | Free |
 | Publishing | X API v2 Free Tier (`tweepy` OAuth 1.0a User Context, `POST /2/tweets`) | Free |
 | Scheduling & State | GitHub Actions (`cron: "0 14 * * *"`) + auto-committed `posted.json` | Free |
 
@@ -69,7 +69,7 @@ A zero-cost, fully automated content pipeline that discovers breakout AI, Python
   1. Visit Google AI Studio (`https://aistudio.google.com/apikey`) and create a free API key.
   2. Set `GEMINI_API_KEY` and keep `GEMINI_MODEL=gemini-4-hydrogen` (or `gemini-3.5-flash-lite`).
 - **Option B — OpenAI-Compatible Free Provider:**
-  - Set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `OPENAI_MODEL` (for example Groq at `https://api.groq.com/openai/v1`, OpenRouter `:free` models at `https://openrouter.ai/api/v1`, or GitHub Models at `https://models.inference.ai.azure.com`).
+  - Set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `OPENAI_MODEL` (for example Groq at `https://api.groq.com/openai/v1`, OpenRouter `:free` models at `https://openrouter.ai/api/v1`, or SiliconFlow).
 
 ### 2. Free X (Twitter) API Credentials
 

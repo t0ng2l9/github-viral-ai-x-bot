@@ -21,7 +21,6 @@ on:
 
 permissions:
   contents: write
-  models: read
 
 concurrency:
   group: daily-github-x-post
@@ -34,12 +33,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
@@ -52,8 +51,6 @@ jobs:
       - name: Run daily GitHub-to-X pipeline
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_MODELS_ENABLED: "true"
-          GITHUB_MODELS_MODEL: ${{ secrets.GITHUB_MODELS_MODEL || 'openai/gpt-4.1-mini' }}
           GITHUB_SOURCE: ${{ github.event.inputs.source || 'hybrid' }}
           LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || 'auto' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

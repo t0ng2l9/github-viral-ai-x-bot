@@ -38,15 +38,12 @@ class PipelineConfig:
     readme_max_chars: int = 5000
 
     # LLM provider settings
-    llm_provider: str = "auto"  # auto | gemini | openai_compatible | github_models | fallback
+    llm_provider: str = "auto"  # auto | gemini | openai_compatible | fallback
     gemini_api_key: str = ""
     gemini_model: str = "gemini-4-hydrogen"
     openai_api_key: str = ""
     openai_base_url: str = "https://api.groq.com/openai/v1"
     openai_model: str = "llama-3.3-70b-versatile"
-    github_models_enabled: bool = False
-    github_models_base_url: str = "https://models.github.ai/inference"
-    github_models_model: str = "openai/gpt-4.1-mini"
     allow_template_fallback: bool = False
     max_rewrite_attempts: int = 2
 
@@ -94,15 +91,6 @@ class PipelineConfig:
                 os.getenv("OPENAI_MODEL", "llama-3.3-70b-versatile").strip()
                 or "llama-3.3-70b-versatile"
             ),
-            github_models_enabled=_env_bool("GITHUB_MODELS_ENABLED", False),
-            github_models_base_url=(
-                os.getenv("GITHUB_MODELS_BASE_URL", "https://models.github.ai/inference").strip()
-                or "https://models.github.ai/inference"
-            ),
-            github_models_model=(
-                os.getenv("GITHUB_MODELS_MODEL", "openai/gpt-4.1-mini").strip()
-                or "openai/gpt-4.1-mini"
-            ),
             allow_template_fallback=_env_bool("ALLOW_TEMPLATE_FALLBACK", False),
             max_rewrite_attempts=max(0, _env_int("MAX_REWRITE_ATTEMPTS", 2)),
             x_api_key=os.getenv("X_API_KEY", "").strip(),
@@ -145,29 +133,17 @@ class PipelineConfig:
                 "LLM_PROVIDER is set to 'openai_compatible', but OPENAI_API_KEY is missing."
             )
 
-        if provider in {"github", "github_models", "github-models"}:
-            if self.github_token:
-                return "github_models"
-            if dry_run or self.allow_template_fallback:
-                return "fallback"
-            raise ValueError(
-                "LLM_PROVIDER is set to 'github_models', but GITHUB_TOKEN is missing."
-            )
-
         if provider == "fallback":
             return "fallback"
 
-        # Default "auto" mode: Gemini Free Tier -> OpenAI-compatible -> GitHub Models -> fallback.
+        # Default "auto" mode: prefer Gemini Free Tier, then OpenAI-compatible, then fallback.
         if self.gemini_api_key:
             return "gemini"
         if self.openai_api_key:
             return "openai_compatible"
-        if self.github_models_enabled and self.github_token:
-            return "github_models"
         if dry_run or self.allow_template_fallback:
             return "fallback"
         raise ValueError(
-            "No LLM API key configured. Set GEMINI_API_KEY (recommended free tier), "
-            "OPENAI_API_KEY + OPENAI_BASE_URL, or GITHUB_MODELS_ENABLED=true with GITHUB_TOKEN, "
-            "or pass --dry-run to preview."
+            "No LLM API key configured. Set GEMINI_API_KEY (recommended free tier) "
+            "or OPENAI_API_KEY + OPENAI_BASE_URL, or pass --dry-run to preview."
         )

@@ -153,14 +153,6 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertTrue(reloaded.is_posted("ACME-AI/AGENT-PILOT"))
             self.assertEqual(reloaded.posted_count, 1)
 
-    def test_github_models_auto_resolution(self) -> None:
-        config = PipelineConfig(
-            llm_provider="auto",
-            github_token="ghs_dummy_actions_token",
-            github_models_enabled=True,
-        )
-        self.assertEqual(config.resolve_llm_provider(dry_run=False), "github_models")
-
 
 if __name__ == "__main__":
     unittest.main()
