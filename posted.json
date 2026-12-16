@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T11:25:44Z",
+  "updated_at": "2026-12-16T22:08:57Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -11,6 +11,16 @@
       "stars_at_post": 12820,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "icodehq/icode-dive",
+      "url": "https://github.com/icodehq/icode-dive",
+      "posted_at": "2026-12-16T22:08:57Z",
+      "tweet_id": "buffer:6b230bf89cdc00899a5b0ab7",
+      "tweet_text": "Stop paying for closed-source desktop agents—control your OS by voice instead.\n\nConnects to 12+ coding agents (Claude Code, Cursor) with one real-time model & local JSONL history.\n\nhttps://github.com/icodehq/icode-dive\n#AI #OpenSource #Go",
+      "stars_at_post": 503,
+      "provider": "gemini",
+      "model": "gemini-4-hydrogen"
     }
   ]
 }
