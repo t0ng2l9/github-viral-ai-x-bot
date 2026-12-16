@@ -171,19 +171,21 @@ class PipelineUnitTests(unittest.TestCase):
             validation=validation,
         )
 
-        channels_resp = {
+        orgs_resp = {
             "account": {
                 "organizations": [
                     {
                         "id": "org_1",
                         "name": "Personal",
-                        "channels": [
-                            {"id": "ch_li", "name": "LinkedIn", "service": "linkedin"},
-                            {"id": "ch_x_123", "name": "@myhandle", "service": "twitter"},
-                        ],
                     }
                 ]
             }
+        }
+        channels_resp = {
+            "channels": [
+                {"id": "ch_li", "name": "LinkedIn", "service": "linkedin"},
+                {"id": "ch_x_123", "name": "@myhandle", "service": "twitter"},
+            ]
         }
         create_resp = {
             "createPost": {
@@ -198,11 +200,11 @@ class PipelineUnitTests(unittest.TestCase):
         with patch.object(
             publisher,
             "_buffer_graphql",
-            side_effect=[channels_resp, create_resp],
+            side_effect=[orgs_resp, channels_resp, create_resp],
         ) as mock_gql:
             res = publisher.publish(tweet, dry_run=False)
 
-        self.assertEqual(mock_gql.call_count, 2)
+        self.assertEqual(mock_gql.call_count, 3)
         self.assertEqual(res.tweet_id, "buffer:post_999")
         self.assertIn("ch_x_123", res.tweet_url)
 

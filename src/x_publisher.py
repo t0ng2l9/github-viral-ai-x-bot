@@ -14,18 +14,23 @@ LOGGER = logging.getLogger(__name__)
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
 
-GET_CHANNELS_QUERY = """
-query GetChannels {
+GET_ORGANIZATIONS_QUERY = """
+query GetOrganizations {
   account {
     organizations {
       id
       name
-      channels {
-        id
-        name
-        service
-      }
     }
+  }
+}
+"""
+
+GET_CHANNELS_QUERY = """
+query GetChannels($organizationId: OrganizationId!) {
+  channels(input: { organizationId: $organizationId }) {
+    id
+    name
+    service
   }
 }
 """
@@ -93,11 +98,18 @@ class XPublisher:
         if self.config.buffer_channel_id:
             return self.config.buffer_channel_id
 
-        data = self._buffer_graphql(GET_CHANNELS_QUERY)
-        orgs = (data.get("account") or {}).get("organizations") or []
+        org_data = self._buffer_graphql(GET_ORGANIZATIONS_QUERY)
+        orgs = (org_data.get("account") or {}).get("organizations") or []
         all_channels: List[dict] = []
         for org in orgs:
-            for ch in org.get("channels") or []:
+            org_id = org.get("id")
+            if not org_id:
+                continue
+            ch_data = self._buffer_graphql(
+                GET_CHANNELS_QUERY,
+                variables={"organizationId": org_id},
+            )
+            for ch in ch_data.get("channels") or []:
                 all_channels.append(ch)
                 service = str(ch.get("service") or "").strip().lower()
                 if service in {"twitter", "x"} and ch.get("id"):
