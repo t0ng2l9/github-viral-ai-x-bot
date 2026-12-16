@@ -1,0 +1,87 @@
+name: Daily GitHub Viral AI Post to X
+
+on:
+  schedule:
+    # Runs daily at 14:00 UTC == 22:00 Beijing Time (Asia/Shanghai, UTC+8)
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview only (skip X posting and do not update posted.json)"
+        type: boolean
+        default: true
+      source:
+        description: "GitHub discovery source"
+        type: choice
+        default: hybrid
+        options:
+          - hybrid
+          - trending
+          - search
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: daily-github-x-post
+  cancel-in-progress: false
+
+jobs:
+  curate-and-post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run daily GitHub-to-X pipeline
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_MODELS_ENABLED: "true"
+          GITHUB_MODELS_MODEL: ${{ secrets.GITHUB_MODELS_MODEL || 'openai/gpt-4.1-mini' }}
+          GITHUB_SOURCE: ${{ github.event.inputs.source || 'hybrid' }}
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || 'auto' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL || 'https://api.groq.com/openai/v1' }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL || 'llama-3.3-70b-versatile' }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            python main.py --dry-run --source "$GITHUB_SOURCE"
+          else
+            python main.py --source "$GITHUB_SOURCE"
+          fi
+
+      - name: Commit updated posted.json back to repository
+        if: ${{ success() && github.event.inputs.dry_run != 'true' }}
+        run: |
+          if [ -n "$(git status --porcelain posted.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add posted.json
+            git commit -m "chore(state): record posted GitHub repository [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin HEAD:"${{ github.ref_name }}"
+          else
+            echo "No changes in posted.json; skipping commit."
+          fi
