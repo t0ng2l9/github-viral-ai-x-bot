@@ -40,7 +40,7 @@ class PipelineConfig:
     # LLM provider settings
     llm_provider: str = "auto"  # auto | gemini | openai_compatible | fallback
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-4-hydrogen"
+    gemini_model: str = "gemini-3.5-flash-lite"
     openai_api_key: str = ""
     openai_base_url: str = "https://api.groq.com/openai/v1"
     openai_model: str = "llama-3.3-70b-versatile"
@@ -78,7 +78,7 @@ class PipelineConfig:
                 os.getenv("GEMINI_API_KEY", "").strip()
                 or os.getenv("GOOGLE_API_KEY", "").strip()
             ),
-            gemini_model=(os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen"),
+            gemini_model=(os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"),
             openai_api_key=(
                 os.getenv("OPENAI_API_KEY", "").strip()
                 or os.getenv("LLM_API_KEY", "").strip()

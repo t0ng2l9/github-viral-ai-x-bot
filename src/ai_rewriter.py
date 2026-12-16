@@ -162,7 +162,10 @@ class AITweetRewriter:
         """Call Gemini Free Tier using the current google-genai Interactions API."""
         from google import genai
 
-        client = genai.Client(api_key=self.config.gemini_api_key)
+        client = genai.Client(
+            api_key=self.config.gemini_api_key,
+            http_options={"timeout": max(60, self.config.request_timeout) * 1000},
+        )
         interaction = client.interactions.create(
             model=self.config.gemini_model,
             system_instruction=SYSTEM_PROMPT,
