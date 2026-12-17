@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T22:08:57Z",
+  "updated_at": "2026-12-17T18:55:25Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -21,6 +21,16 @@
       "stars_at_post": 503,
       "provider": "gemini",
       "model": "gemini-4-hydrogen"
+    },
+    {
+      "repo": "saadkamal/opensky",
+      "url": "https://github.com/saadkamal/opensky",
+      "posted_at": "2026-12-17T18:55:25Z",
+      "tweet_id": "buffer:6b24301c580079a4c63d36b8",
+      "tweet_text": "Stop paying for closed desktop agents. Opensky is a fully open-source AI assistant that controls your Mac, Windows, or Linux desktop by voice or text using ChatGPT, Gemini, or offline via Ollama.\n\nhttps://github.com/saadkamal/opensky\n\n#AI #OpenSource #DevTools",
+      "stars_at_post": 4579,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
     }
   ]
 }
