@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18T18:43:57Z",
+  "updated_at": "2026-12-19T18:16:48Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -39,6 +39,16 @@
       "tweet_id": "buffer:6b257eec6fd6c774bcc13835",
       "tweet_text": "Give Claude and Cursor direct offensive security powers with 150+ built-in pentesting tools.\nIntegrates 12+ autonomous AI agents via FastMCP for automated vulnerability discovery and bug bounty hunting.\nhttps://github.com/0x4m4/hexstrike-ai\n#AI #CyberSecurity #OpenSource",
       "stars_at_post": 15246,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "lymvista/DeskDive",
+      "url": "https://github.com/lymvista/DeskDive",
+      "posted_at": "2026-12-19T18:16:48Z",
+      "tweet_id": "buffer:6b26ca0f425e7504c44ef94a",
+      "tweet_text": "{\n\"tweet\": \"Stop paying for bloated desktop wrappers. DeskDive is a ~17MB native Rust agent with <6ms capture and zero telemetry.\\n\\n\\n\\n#Rust \",\n\"card_badge\": \"NATIVE RUST AGENT\",\n\nhttps://github.com/lymvista/DeskDive\n#OpenSource #DevTools #AIAgents",
+      "stars_at_post": 3884,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
