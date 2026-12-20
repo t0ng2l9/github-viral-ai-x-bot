@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-19T18:16:48Z",
+  "updated_at": "2026-12-20T18:14:33Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -49,6 +49,16 @@
       "tweet_id": "buffer:6b26ca0f425e7504c44ef94a",
       "tweet_text": "{\n\"tweet\": \"Stop paying for bloated desktop wrappers. DeskDive is a ~17MB native Rust agent with <6ms capture and zero telemetry.\\n\\n\\n\\n#Rust \",\n\"card_badge\": \"NATIVE RUST AGENT\",\n\nhttps://github.com/lymvista/DeskDive\n#OpenSource #DevTools #AIAgents",
       "stars_at_post": 3884,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "sickn33/agentic-awesome-skills",
+      "url": "https://github.com/sickn33/agentic-awesome-skills",
+      "posted_at": "2026-12-20T18:14:33Z",
+      "tweet_id": "buffer:6b281b081ade8fa540b39111",
+      "tweet_text": "Stop writing brittle prompts for every codebase task—plug in a massive open catalog of 3,882+ reusable skills.\nFeatures local catalog discovery, agent-owned selection, and plan preview via AAS Core.\nhttps://github.com/sickn33/agentic-awesome-skills\n#AI #Python #OpenSource",
+      "stars_at_post": 52605,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
