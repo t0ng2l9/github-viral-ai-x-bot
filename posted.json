@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-20T18:14:33Z",
+  "updated_at": "2026-12-21T22:04:49Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -59,6 +59,16 @@
       "tweet_id": "buffer:6b281b081ade8fa540b39111",
       "tweet_text": "Stop writing brittle prompts for every codebase task—plug in a massive open catalog of 3,882+ reusable skills.\nFeatures local catalog discovery, agent-owned selection, and plan preview via AAS Core.\nhttps://github.com/sickn33/agentic-awesome-skills\n#AI #Python #OpenSource",
       "stars_at_post": 52605,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "web-casa/divemakeup",
+      "url": "https://github.com/web-casa/divemakeup",
+      "posted_at": "2026-12-21T22:04:49Z",
+      "tweet_id": "buffer:6b29a280ea0c81de375aacf9",
+      "tweet_text": "{\n\"tweet\": \"Stop paying for bloated desktop AI. This ~30MB Go app gives you voice and screen tools with zero Electron.\\n\\n\\n\\n#OpenSource \",\n\"card_badge\": \"REPLACES: DESKTOP AI SUBS\",\n\nhttps://github.com/web-casa/divemakeup\n#AI #Go #AIAgents",
+      "stars_at_post": 1293,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
