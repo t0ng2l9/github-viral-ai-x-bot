@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T22:04:49Z",
+  "updated_at": "2026-12-22T20:24:27Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -69,6 +69,16 @@
       "tweet_id": "buffer:6b29a280ea0c81de375aacf9",
       "tweet_text": "{\n\"tweet\": \"Stop paying for bloated desktop AI. This ~30MB Go app gives you voice and screen tools with zero Electron.\\n\\n\\n\\n#OpenSource \",\n\"card_badge\": \"REPLACES: DESKTOP AI SUBS\",\n\nhttps://github.com/web-casa/divemakeup\n#AI #Go #AIAgents",
       "stars_at_post": 1293,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "xuliang2024/lowb",
+      "url": "https://github.com/xuliang2024/lowb",
+      "posted_at": "2026-12-22T20:24:27Z",
+      "tweet_id": "buffer:6b2adc7a0e2d6912eca2eef0",
+      "tweet_text": "{\n\"tweet\": \"Stop getting ripped off by opaque LLM pricing. Track 39K+ live prices & 90-day history instantly via a zero-dependency CLI.\\n\\n\\n#AI \",\n\"card_badge\": \"REPLACES: API MARKUPS\",\n\nhttps://github.com/xuliang2024/lowb\n#OpenSource #DevTools #AIAgents",
+      "stars_at_post": 1014,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
