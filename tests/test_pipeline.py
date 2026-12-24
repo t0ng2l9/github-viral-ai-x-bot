@@ -243,6 +243,20 @@ class PipelineUnitTests(unittest.TestCase):
         for item in replies:
             self.assertLessEqual(len(item["text"]), MAX_TWEET_CHARS)
 
+    def test_truncated_json_never_leaks_braces_into_tweet(self) -> None:
+        truncated = (
+            '{\n"tweet": "INSANE: Local AI coding agent with zero fees.\\n\\n'
+            f'{self.repo.url}\\n#AI #OpenSource",\n"card_badge": "RIP SAAS'
+        )
+        tweet_text, card = _parse_structured_response(truncated, self.repo)
+        self.assertFalse(tweet_text.lstrip().startswith("{"))
+        self.assertIn(self.repo.url, tweet_text)
+        self.assertEqual(len(card.bullets), 3)
+
+        bad_validation = validate_tweet(truncated, self.repo.url)
+        self.assertFalse(bad_validation.is_valid)
+        self.assertTrue(any("JSON" in issue for issue in bad_validation.issues))
+
 
 if __name__ == "__main__":
     unittest.main()

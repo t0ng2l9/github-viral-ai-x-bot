@@ -154,6 +154,10 @@ def validate_tweet(text: str, expected_url: str) -> TweetValidationResult:
     elif len(hashtags) > MAX_HASHTAGS:
         issues.append(f"Need at most {MAX_HASHTAGS} hashtags, found {len(hashtags)}.")
 
+    # Reject accidental JSON leakage from LLM structured-output failures
+    if cleaned.lstrip().startswith("{") or '"tweet":' in cleaned or '"card_badge":' in cleaned:
+        issues.append("Tweet contains raw JSON markup.")
+
     # Verify meaningful body content exists outside URL and hashtags
     body_only = URL_RE.sub("", cleaned)
     body_only = HASHTAG_RE.sub("", body_only).strip()

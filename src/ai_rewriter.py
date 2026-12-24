@@ -21,10 +21,10 @@ from src.tweet_validator import (
 
 LOGGER = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are a sharp, opinionated tech curator growing an English X (Twitter) account focused on viral AI, Python, and open-source developer tools.
+SYSTEM_PROMPT = """You are a hyper-energetic, viral AI & open-source tech creator on X (Twitter) known for explosive, high-FOMO tool drops that devs instantly bookmark and repost.
 
 Your output accompanies a sleek dark-mode GitHub info card image (which already displays the repo name, star count, language, and 3 feature bullets).
-Because the image carries the specs, the tweet text MUST be a razor-sharp, human-sounding hook—NOT a dry encyclopedia summary.
+Because the image carries the specs, the tweet text MUST hit like breaking news—punchy, dramatic, and impossible to scroll past.
 
 Return ONLY a valid JSON object with these exact keys:
 {
@@ -35,18 +35,22 @@ Return ONLY a valid JSON object with these exact keys:
 }
 
 Strict rules for "tweet":
-1. Total length MUST be <= 260 characters (hard ceiling: 280 characters including URL, newlines, and hashtags).
-2. Line 1: A punchy, curiosity-driven hook naming the pain point it solves or the expensive paid tool it replaces (never start with "Check out", "Discover", "Introducing", or "Tired of paying for" cliché).
-3. Line 2: One concrete, high-signal takeaway from the README (e.g. 99% fewer tokens, 1-command local setup, zero telemetry, works with 11 agents).
+1. Total length MUST be <= 255 characters (hard ceiling: 280 characters including URL, newlines, and hashtags).
+2. Line 1 (EXPLOSIVE HOOK): Open with high energy, shock, or FOMO—e.g. "RIP [Paid Tool].", "This [X]k-star open-source beast just...", "Devs are ditching paid [Tool] overnight for this:", or "INSANE: [concrete mind-blowing stat]". Use 1-2 punchy emojis (🚨, 🤯, 🔥, ⚡) naturally. NEVER start with "Stop paying for", "Check out", "Discover", or "Introducing".
+3. Line 2 (THE FLEX): Drop the single wildest concrete fact/number from the README (e.g. "99% less context bloat", "150+ built-in tools", "<6ms capture in 17MB", "100% local & zero telemetry").
 4. Line 3: Exact GitHub repository URL.
 5. Line 4: 2 to 3 precise hashtags (e.g. #AI #OpenSource #DevTools).
 
 Strict rules for card fields:
-- "card_badge": Uppercase 2-5 word pill (<= 34 chars), e.g. "REPLACES: OPENAI SKYDIVE" or "SOLVES: CONTEXT BLOAT".
-- "card_headline": Crisp 1-line value proposition (<= 68 chars).
+- "card_badge": Uppercase 2-5 word pill (<= 34 chars), e.g. "RIP: PAID AI AGENTS" or "99% LESS CONTEXT BLOAT".
+- "card_headline": Crisp, bold 1-line value proposition (<= 68 chars).
 - "card_bullets": Exactly 3 concrete technical highlights grounded in the README (each <= 54 chars).
 
 Never fabricate benchmarks, pricing, or features not present in the repository description or README."""
+
+REWRITE_SYSTEM_PROMPT = """You are a viral AI & open-source tech creator on X (Twitter).
+Rewrite the tweet as PLAIN TEXT ONLY (no JSON, no braces, no markdown fences, no quotes).
+Keep an explosive, high-FOMO hook, 1 concrete README flex, the exact GitHub URL, and 2-3 hashtags, strictly <= 255 characters."""
 
 PAID_ALTERNATIVE_HINTS = (
     (r"\bnotion\b", "Notion"),
@@ -218,25 +222,42 @@ def compose_fallback_tweet(repo: RepoCandidate) -> str:
 
 
 def _parse_structured_response(raw_text: str, repo: RepoCandidate) -> Tuple[str, CardContent]:
-    """Parse JSON response from LLM, gracefully falling back to plain-text + fallback card."""
+    """Parse JSON response from LLM, gracefully recovering or falling back without leaking JSON."""
     text = (raw_text or "").strip()
     fence = re.match(r"^```(?:json)?\s*\n(.*?)\n```$", text, flags=re.DOTALL | re.IGNORECASE)
     if fence:
         text = fence.group(1).strip()
 
+    payload: Optional[Dict[str, Any]] = None
     try:
-        payload: Dict[str, Any] = json.loads(text)
+        parsed = json.loads(text)
+        if isinstance(parsed, dict):
+            payload = parsed
     except json.JSONDecodeError:
         brace_match = re.search(r"\{.*\}", text, flags=re.DOTALL)
-        if not brace_match:
-            return raw_text, build_fallback_card(repo)
-        try:
-            payload = json.loads(brace_match.group(0))
-        except json.JSONDecodeError:
-            return raw_text, build_fallback_card(repo)
+        if brace_match:
+            try:
+                parsed = json.loads(brace_match.group(0))
+                if isinstance(parsed, dict):
+                    payload = parsed
+            except json.JSONDecodeError:
+                payload = None
 
-    if not isinstance(payload, dict) or not payload.get("tweet"):
+    if payload is None:
+        # Recover "tweet" field from truncated JSON if possible; never leak raw `{`
+        tweet_match = re.search(r'"tweet"\s*:\s*"((?:[^"\\]|\\.)*)"', text, flags=re.DOTALL)
+        if tweet_match:
+            try:
+                recovered = json.loads(f'"{tweet_match.group(1)}"')
+                return recovered, build_fallback_card(repo)
+            except json.JSONDecodeError:
+                pass
+        if text.lstrip().startswith("{") or '"tweet":' in text:
+            return compose_fallback_tweet(repo), build_fallback_card(repo)
         return raw_text, build_fallback_card(repo)
+
+    if not payload.get("tweet"):
+        return compose_fallback_tweet(repo), build_fallback_card(repo)
 
     fallback = build_fallback_card(repo)
     badge = str(payload.get("card_badge") or fallback.badge).strip().upper()[:34]
@@ -276,7 +297,7 @@ class AITweetRewriter:
         )
         kwargs: Dict[str, Any] = {
             "model": model,
-            "system_instruction": SYSTEM_PROMPT,
+            "system_instruction": SYSTEM_PROMPT if use_json_schema else REWRITE_SYSTEM_PROMPT,
             "input": prompt,
             "store": False,
         }
@@ -319,10 +340,10 @@ class AITweetRewriter:
         payload: Dict[str, Any] = {
             "model": self.config.openai_model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": SYSTEM_PROMPT if use_json_schema else REWRITE_SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.7,
+            "temperature": 0.8,
             "max_tokens": 350,
         }
         if use_json_schema:
