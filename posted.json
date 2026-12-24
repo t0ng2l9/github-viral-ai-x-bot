@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T20:24:27Z",
+  "updated_at": "2026-12-24T19:54:11Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -79,6 +79,16 @@
       "tweet_id": "buffer:6b2adc7a0e2d6912eca2eef0",
       "tweet_text": "{\n\"tweet\": \"Stop getting ripped off by opaque LLM pricing. Track 39K+ live prices & 90-day history instantly via a zero-dependency CLI.\\n\\n\\n#AI \",\n\"card_badge\": \"REPLACES: API MARKUPS\",\n\nhttps://github.com/xuliang2024/lowb\n#OpenSource #DevTools #AIAgents",
       "stars_at_post": 1014,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "BerriAI/litellm",
+      "url": "https://github.com/BerriAI/litellm",
+      "posted_at": "2026-12-24T19:54:11Z",
+      "tweet_id": "buffer:6b2d786261e424a9f8b4f527",
+      "tweet_text": "Stop juggling 10 different LLM SDKs. This 65k-star open-source beast lets you call 100+ AI models using standard OpenAI format with 8ms P95 latency.\n\nRepo: BerriAI/litellm\n#OpenSource #AI",
+      "stars_at_post": 65750,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
