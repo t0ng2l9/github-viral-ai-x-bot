@@ -35,11 +35,12 @@ Return ONLY a valid JSON object with these exact keys:
 }
 
 Strict rules for "tweet":
-1. Total length MUST be <= 255 characters (hard ceiling: 280 characters including URL, newlines, and hashtags).
-2. Line 1 (EXPLOSIVE HOOK): Open with high energy, shock, or FOMO—e.g. "RIP [Paid Tool].", "This [X]k-star open-source beast just...", "Devs are ditching paid [Tool] overnight for this:", or "INSANE: [concrete mind-blowing stat]". Use 1-2 punchy emojis (🚨, 🤯, 🔥, ⚡) naturally. NEVER start with "Stop paying for", "Check out", "Discover", or "Introducing".
-3. Line 2 (THE FLEX): Drop the single wildest concrete fact/number from the README (e.g. "99% less context bloat", "150+ built-in tools", "<6ms capture in 17MB", "100% local & zero telemetry").
-4. Line 3: Exact GitHub repository URL.
-5. Line 4: 2 to 3 precise hashtags (e.g. #AI #OpenSource #DevTools).
+1. Total length MUST be <= 255 characters (hard ceiling: 280 characters including newlines and hashtags).
+2. NO EXTERNAL LINKS: NEVER include "https://", "http://", or clickable URLs in the tweet text (X suppresses posts with external links, and our card image already displays the full GitHub URL).
+3. Line 1 (EXPLOSIVE HOOK): Open with high energy, shock, or FOMO—e.g. "RIP [Paid Tool].", "This [X]k-star open-source beast just...", "Devs are ditching paid [Tool] overnight for this:", or "INSANE: [concrete mind-blowing stat]". Use 1-2 punchy emojis (🚨, 🤯, 🔥, ⚡) naturally. NEVER start with "Stop paying for", "Check out", "Discover", or "Introducing".
+4. Line 2 (THE FLEX): Drop the single wildest concrete fact/number from the README (e.g. "99% less context bloat", "150+ built-in tools", "<6ms capture in 17MB", "100% local & zero telemetry").
+5. Line 3: Exact repo identifier as plain text (no https://): "Repo: owner/name" (so readers can search it or see the card).
+6. Line 4: 1 to 2 precise hashtags max (e.g. #AI #OpenSource).
 
 Strict rules for card fields:
 - "card_badge": Uppercase 2-5 word pill (<= 34 chars), e.g. "RIP: PAID AI AGENTS" or "99% LESS CONTEXT BLOAT".
@@ -49,8 +50,8 @@ Strict rules for card fields:
 Never fabricate benchmarks, pricing, or features not present in the repository description or README."""
 
 REWRITE_SYSTEM_PROMPT = """You are a viral AI & open-source tech creator on X (Twitter).
-Rewrite the tweet as PLAIN TEXT ONLY (no JSON, no braces, no markdown fences, no quotes).
-Keep an explosive, high-FOMO hook, 1 concrete README flex, the exact GitHub URL, and 2-3 hashtags, strictly <= 255 characters."""
+Rewrite the tweet as PLAIN TEXT ONLY (no JSON, no braces, no markdown fences, no quotes, NO https:// links).
+Keep an explosive, high-FOMO hook, 1 concrete README flex, "Repo: owner/name" in plain text, and 1-2 hashtags, strictly <= 255 characters."""
 
 PAID_ALTERNATIVE_HINTS = (
     (r"\bnotion\b", "Notion"),
@@ -107,7 +108,8 @@ def build_generation_prompt(repo: RepoCandidate) -> str:
         f"Topics: {topics_str}\n"
         f"Description: {repo.description or 'N/A'}\n\n"
         f"README Excerpt:\n{readme_text}\n\n"
-        "Extract the core pain point solved (and any paid tool replaced, if evident) and return the JSON object."
+        "Extract the core pain point solved (and any paid tool replaced, if evident) and return the JSON object. "
+        f"Remember: NO https:// URLs in the tweet—include 'Repo: {repo.full_name}' instead."
     )
 
 
@@ -118,10 +120,11 @@ def build_rewrite_prompt(repo: RepoCandidate, previous_draft: str, issues: list[
         f"Your previous tweet draft violated these constraints: {issue_summary}\n\n"
         f"Previous draft ({len(previous_draft)} chars):\n{previous_draft}\n\n"
         f"Rewrite ONLY the tweet text for {repo.full_name} so that:\n"
-        f"- Total raw length is strictly <= 260 characters (hard max {MAX_TWEET_CHARS}).\n"
-        f"- It keeps a sharp hook explaining the pain point solved or paid tool replaced.\n"
-        f"- It includes this exact URL: {repo.url}\n"
-        "- It ends with 2 to 3 relevant hashtags.\n"
+        f"- Total raw length is strictly <= 255 characters (hard max {MAX_TWEET_CHARS}).\n"
+        f"- It has NO https:// or http:// links.\n"
+        f"- It keeps an explosive hook explaining the pain point solved or paid tool replaced.\n"
+        f"- It includes 'Repo: {repo.full_name}' in plain text.\n"
+        "- It ends with 1 to 2 relevant hashtags.\n"
         "Return ONLY the rewritten tweet text (plain text, no JSON)."
     )
 
@@ -200,11 +203,11 @@ def compose_fallback_tweet(repo: RepoCandidate) -> str:
     )
 
     if replaced_tool:
-        hook = f"Ditch paid {replaced_tool} workflows: {repo.short_name} ({stars_badge}) is blowing up on GitHub."
+        hook = f"RIP {replaced_tool}. {repo.short_name} ({stars_badge}) is blowing up on GitHub right now."
     elif repo.stars_today >= 100:
-        hook = f"{repo.short_name} just surged {stars_badge} on GitHub."
+        hook = f"INSANE: {repo.short_name} just exploded +{repo.stars_today:,} stars today on GitHub! 🤯"
     else:
-        hook = f"Open-source gem to bookmark: {repo.short_name} ({stars_badge})."
+        hook = f"This {stars_badge} open-source beast is taking over GitHub: {repo.short_name} 🔥"
 
     value_prop = _extract_readme_value_line(repo)
     if len(value_prop) > 115:
@@ -217,8 +220,8 @@ def compose_fallback_tweet(repo: RepoCandidate) -> str:
     if not value_prop.endswith((".", "!", "?", "...")):
         value_prop += "."
 
-    tags = " ".join(infer_hashtags(repo, limit=3))
-    return f"{hook}\n{value_prop}\n\n{repo.url}\n{tags}"
+    tags = " ".join(infer_hashtags(repo, limit=2))
+    return f"{hook}\n{value_prop}\n\nRepo: {repo.full_name}\n{tags}"
 
 
 def _parse_structured_response(raw_text: str, repo: RepoCandidate) -> Tuple[str, CardContent]:
@@ -402,7 +405,7 @@ class AITweetRewriter:
                 raw_draft = response_text
 
             cleaned = clean_model_output(raw_draft)
-            validation = validate_tweet(cleaned, repo.url)
+            validation = validate_tweet(cleaned, repo.full_name, require_url=False)
             if validation.is_valid:
                 return GeneratedTweet(
                     repo=repo,

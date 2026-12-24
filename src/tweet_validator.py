@@ -10,7 +10,7 @@ from src.models import RepoCandidate, TweetValidationResult
 
 MAX_TWEET_CHARS = 280
 TCO_URL_LENGTH = 23
-MIN_HASHTAGS = 2
+MIN_HASHTAGS = 1
 MAX_HASHTAGS = 3
 
 URL_RE = re.compile(r"https?://[^\s<>\"')]+")
@@ -132,12 +132,20 @@ def infer_hashtags(repo: RepoCandidate, limit: int = 3) -> List[str]:
     return candidates[: max(MIN_HASHTAGS, min(limit, MAX_HASHTAGS))]
 
 
-def validate_tweet(text: str, expected_url: str) -> TweetValidationResult:
-    """Validate a candidate tweet against length, link, and hashtag constraints."""
+def validate_tweet(
+    text: str,
+    expected_ref: str = "",
+    require_url: bool = False,
+) -> TweetValidationResult:
+    """Validate a candidate tweet against length, reference, no-external-link, and hashtag constraints."""
     cleaned = clean_model_output(text)
     raw_len = len(cleaned)
     x_len = count_x_weighted_length(cleaned)
-    has_url = expected_url in cleaned if expected_url else bool(URL_RE.search(cleaned))
+    has_http_url = bool(URL_RE.search(cleaned))
+    if require_url:
+        has_ref = expected_ref in cleaned if expected_ref else has_http_url
+    else:
+        has_ref = (expected_ref.lower() in cleaned.lower()) if expected_ref else True
     hashtags = extract_hashtags(cleaned)
 
     issues: List[str] = []
@@ -147,10 +155,15 @@ def validate_tweet(text: str, expected_url: str) -> TweetValidationResult:
         issues.append(f"Raw length {raw_len} exceeds {MAX_TWEET_CHARS} characters.")
     if x_len > MAX_TWEET_CHARS:
         issues.append(f"X weighted length {x_len} exceeds {MAX_TWEET_CHARS} characters.")
-    if not has_url:
-        issues.append(f"Missing required repository URL: {expected_url}")
+    if require_url and not has_ref:
+        issues.append(f"Missing required repository URL: {expected_ref}")
+    if not require_url:
+        if has_http_url:
+            issues.append("Main tweet must not contain external http(s) URLs (algorithm penalty).")
+        if expected_ref and not has_ref:
+            issues.append(f"Missing repository name reference: {expected_ref}")
     if len(hashtags) < MIN_HASHTAGS:
-        issues.append(f"Need at least {MIN_HASHTAGS} hashtags, found {len(hashtags)}.")
+        issues.append(f"Need at least {MIN_HASHTAGS} hashtag, found {len(hashtags)}.")
     elif len(hashtags) > MAX_HASHTAGS:
         issues.append(f"Need at most {MAX_HASHTAGS} hashtags, found {len(hashtags)}.")
 
@@ -158,17 +171,19 @@ def validate_tweet(text: str, expected_url: str) -> TweetValidationResult:
     if cleaned.lstrip().startswith("{") or '"tweet":' in cleaned or '"card_badge":' in cleaned:
         issues.append("Tweet contains raw JSON markup.")
 
-    # Verify meaningful body content exists outside URL and hashtags
+    # Verify meaningful body content exists outside URL, repo ref, and hashtags
     body_only = URL_RE.sub("", cleaned)
+    if expected_ref:
+        body_only = re.sub(re.escape(expected_ref), "", body_only, flags=re.IGNORECASE)
     body_only = HASHTAG_RE.sub("", body_only).strip()
     if len(body_only) < 25:
-        issues.append("Tweet body is too short after removing URL and hashtags.")
+        issues.append("Tweet body is too short after removing repo ref and hashtags.")
 
     return TweetValidationResult(
         is_valid=len(issues) == 0,
         raw_length=raw_len,
         x_weighted_length=x_len,
-        has_url=has_url,
+        has_url=has_http_url,
         hashtags=hashtags,
         issues=issues,
     )
@@ -231,38 +246,49 @@ def _trim_body_to_fit(body: str, footer: str) -> str:
     return footer[:MAX_TWEET_CHARS]
 
 
-def enforce_tweet_constraints(text: str, repo: RepoCandidate) -> Tuple[str, TweetValidationResult, bool]:
-    """Guarantee a tweet fits within 280 chars with exact repo URL and 2-3 hashtags."""
+def enforce_tweet_constraints(
+    text: str,
+    repo: RepoCandidate,
+    include_url: bool = False,
+) -> Tuple[str, TweetValidationResult, bool]:
+    """Guarantee a tweet fits within 280 chars with repo ref (no external link by default) and 2 hashtags."""
     cleaned = clean_model_output(text)
-    initial_check = validate_tweet(cleaned, repo.url)
+    expected_ref = repo.url if include_url else repo.full_name
+    initial_check = validate_tweet(cleaned, expected_ref, require_url=include_url)
     if initial_check.is_valid:
         return cleaned, initial_check, False
 
     body, existing_tags = _strip_url_and_hashtags(cleaned, repo.url)
-    inferred = infer_hashtags(repo, limit=MAX_HASHTAGS)
+    if not include_url:
+        # Remove bare "GitHub: owner/repo" / "Repo: owner/repo" lines before re-attaching clean footer
+        body = re.sub(
+            rf"(?im)^(?:github|repo)\s*:\s*{re.escape(repo.full_name)}\s*$",
+            "",
+            body,
+        ).strip()
+
+    inferred = infer_hashtags(repo, limit=2)
 
     tags: List[str] = []
     for tag in existing_tags + inferred:
         if tag.lower() not in {t.lower() for t in tags}:
             tags.append(tag)
-        if len(tags) == MAX_HASHTAGS:
+        if len(tags) == 2:
             break
-    if len(tags) < MIN_HASHTAGS:
+    if len(tags) < 2:
         for fallback_tag in ("#OpenSource", "#AI"):
             if fallback_tag.lower() not in {t.lower() for t in tags}:
                 tags.append(fallback_tag)
+            if len(tags) == 2:
+                break
 
-    # Try 3 hashtags first; if footer is tight, drop to 2 hashtags to preserve body space
-    footer_tags = tags[:MAX_HASHTAGS]
-    footer = f"{repo.url}\n{' '.join(footer_tags)}"
-    if len(footer) > 130 and len(footer_tags) > MIN_HASHTAGS:
-        footer_tags = footer_tags[:MIN_HASHTAGS]
-        footer = f"{repo.url}\n{' '.join(footer_tags)}"
+    footer_ref = repo.url if include_url else f"Repo: {repo.full_name}"
+    footer = f"{footer_ref}\n{' '.join(tags)}"
 
     if not body:
-        desc = repo.description or f"{repo.short_name} is trending on GitHub."
-        body = f"Open-source gem: {repo.short_name} — {desc}"
+        desc = repo.description or f"{repo.short_name} is blowing up on GitHub."
+        body = f"INSANE: {repo.short_name} — {desc}"
 
     final_text = _trim_body_to_fit(body, footer)
-    validation = validate_tweet(final_text, repo.url)
+    validation = validate_tweet(final_text, expected_ref, require_url=include_url)
     return final_text, validation, True
