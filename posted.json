@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T19:54:11Z",
+  "updated_at": "2026-12-25T19:41:23Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -89,6 +89,16 @@
       "tweet_id": "buffer:6b2d786261e424a9f8b4f527",
       "tweet_text": "Stop juggling 10 different LLM SDKs. This 65k-star open-source beast lets you call 100+ AI models using standard OpenAI format with 8ms P95 latency.\n\nRepo: BerriAI/litellm\n#OpenSource #AI",
       "stars_at_post": 65750,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "alibaba/open-code-review",
+      "url": "https://github.com/alibaba/open-code-review",
+      "posted_at": "2026-12-25T19:41:23Z",
+      "tweet_id": "buffer:6b2ec6e26a8dfd2bf7e862ff",
+      "tweet_text": "Alibaba's internal AI code review beast is now open-source! Replaces costly PR bots with hybrid LLM agents catching millions of defects at line-level precision. 🤯🔥\n\nRepo: alibaba/open-code-review\n\n#AI #OpenSource",
+      "stars_at_post": 61202,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
