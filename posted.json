@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T19:41:23Z",
+  "updated_at": "2026-12-26T18:43:57Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -99,6 +99,16 @@
       "tweet_id": "buffer:6b2ec6e26a8dfd2bf7e862ff",
       "tweet_text": "Alibaba's internal AI code review beast is now open-source! Replaces costly PR bots with hybrid LLM agents catching millions of defects at line-level precision. 🤯🔥\n\nRepo: alibaba/open-code-review\n\n#AI #OpenSource",
       "stars_at_post": 61202,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "yushui2022/Moltskin-Browser",
+      "url": "https://github.com/yushui2022/Moltskin-Browser",
+      "posted_at": "2026-12-26T18:43:57Z",
+      "tweet_id": "buffer:6b300aec2b0a87107463763f",
+      "tweet_text": "Stop paying for fingerprint browsers! This open-source anti-detect Chromium beast features 10 C++ patches, isolated profiles, proxy rotation, and native AI agent support. Zero telemetry.\n\nRepo: yushui2022/Moltskin-Browser\n#OpenSource #AI",
+      "stars_at_post": 789,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
