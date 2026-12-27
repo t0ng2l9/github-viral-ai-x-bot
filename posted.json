@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-26T18:43:57Z",
+  "updated_at": "2026-12-27T18:46:26Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -109,6 +109,16 @@
       "tweet_id": "buffer:6b300aec2b0a87107463763f",
       "tweet_text": "Stop paying for fingerprint browsers! This open-source anti-detect Chromium beast features 10 C++ patches, isolated profiles, proxy rotation, and native AI agent support. Zero telemetry.\n\nRepo: yushui2022/Moltskin-Browser\n#OpenSource #AI",
       "stars_at_post": 789,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "putramartins6/opencode-ai",
+      "url": "https://github.com/putramartins6/opencode-ai",
+      "posted_at": "2026-12-27T18:46:26Z",
+      "tweet_id": "buffer:6b315d01463a1e367881ed02",
+      "tweet_text": "INSANE: Devs are ditching bloated paid terminal tools for this blazing-fast open-source coding agent! Featuring multi-model routing and repo-aware edits built right for Windows 10/11. 🤯🔥\n\nRepo: putramartins6/opencode-ai\n\n#OpenSource #DeveloperTools",
+      "stars_at_post": 443,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
