@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T18:46:26Z",
+  "updated_at": "2026-12-28T23:42:23Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -121,6 +121,16 @@
       "stars_at_post": 443,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "sherwinvishesh/bungee",
+      "url": "https://github.com/sherwinvishesh/bungee",
+      "posted_at": "2026-12-28T23:42:23Z",
+      "tweet_id": "buffer:6b32f3de87798c4a5e635a5b",
+      "tweet_text": "INSANE: An open-source AI desktop agent with a built-in UNDO button 🤯⚡\n0 harmful steps in 268 runs, 53 instant 175ms commands & zero telemetry.\nRepo: sherwinvishesh/bungee\n#AI #OpenSource",
+      "stars_at_post": 694,
+      "provider": "gemini",
+      "model": "gemini-4-hydrogen"
     }
   ]
 }
