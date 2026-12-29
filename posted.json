@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T23:42:23Z",
+  "updated_at": "2026-12-29T21:07:43Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -131,6 +131,16 @@
       "stars_at_post": 694,
       "provider": "gemini",
       "model": "gemini-4-hydrogen"
+    },
+    {
+      "repo": "andrew-babo/gflow4ai",
+      "url": "https://github.com/andrew-babo/gflow4ai",
+      "posted_at": "2026-12-29T21:07:43Z",
+      "tweet_id": "buffer:6b34211e131484acae2ba365",
+      "tweet_text": "INSANE: 2k-star open-source Windows studio turns your Google accounts into an automated AI video and image factory for Claude, ChatGPT & Cursor! 🤯🔥\n\n100% local, durable queue, and zero telemetry.\n\nRepo: andrew-babo/gflow4ai\n#AI #OpenSource",
+      "stars_at_post": 2063,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
     }
   ]
 }
