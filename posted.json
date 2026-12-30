@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T21:07:43Z",
+  "updated_at": "2026-12-30T23:38:04Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -139,6 +139,16 @@
       "tweet_id": "buffer:6b34211e131484acae2ba365",
       "tweet_text": "INSANE: 2k-star open-source Windows studio turns your Google accounts into an automated AI video and image factory for Claude, ChatGPT & Cursor! 🤯🔥\n\n100% local, durable queue, and zero telemetry.\n\nRepo: andrew-babo/gflow4ai\n#AI #OpenSource",
       "stars_at_post": 2063,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "NVIDIA/SkillSpector",
+      "url": "https://github.com/NVIDIA/SkillSpector",
+      "posted_at": "2026-12-30T23:38:04Z",
+      "tweet_id": "buffer:6b3595db5871fb99d59102e3",
+      "tweet_text": "INSANE: 26% of AI agent skills contain vulnerabilities and 5% are malicious! 🚨 NVIDIA just dropped SkillSpector to scan Claude Code & MCP skills for prompt injection & data exfiltration before you install them. 🔥\n\nRepo: NVIDIA/SkillSpector\n#AI #Security",
+      "stars_at_post": 31254,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
