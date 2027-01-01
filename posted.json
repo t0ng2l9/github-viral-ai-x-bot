@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T20:51:06Z",
+  "updated_at": "2027-01-01T21:14:11Z",
   "posted": [
     {
       "repo": "walidboulanouar/freefall",
@@ -159,6 +159,16 @@
       "tweet_id": "buffer:6b36c0395871fb99d511f0d5",
       "tweet_text": "INSANE: This 82k-star open-source compression beast cuts LLM and coding agent token bloat by up to 95% locally with zero cloud telemetry! 🤯🔥\n\nRepo: headroomlabs-ai/headroom\n\n#AI #OpenSource",
       "stars_at_post": 82857,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "repo": "0x0funky/agent-sprite-forge",
+      "url": "https://github.com/0x0funky/agent-sprite-forge",
+      "posted_at": "2027-01-01T21:14:11Z",
+      "tweet_id": "buffer:6b3817225871fb99d5a21d31",
+      "tweet_text": "INSANE: 16k-star open-source beast turns AI prompts into 8 distinct styles of 2D game assets, spritesheets, and playable browser games instantly. No API keys needed.\nRepo: 0x0funky/agent-sprite-forge\n#GameDev #OpenSource",
+      "stars_at_post": 16641,
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite"
     }
